@@ -1,0 +1,349 @@
+\documentclass{article}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{apacite}
+\geometry{margin=1in}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}[proposition]
+
+\title{Kappa Model : Volume 1 \\[0.5em]\large Mathematical derivation of the Primary Equation of the Model}
+\author{Azul Kadi \textbar \ asanki-t}
+\date{}
+
+\begin{document}
+\maketitle
+
+%----------------------------------------------------------
+\section{Motivation of the model}
+%----------------------------------------------------------
+
+Picture the following situation: you currently take a Corporate Finances course as part of your curriculum for the equivalent of a Bachelor's in Economics (\textit{Licenciatura} in Spanish), standard stuff. Personally, I am not the biggest fan of private finance, business, and the corporate world, I am more of a macro, micro (both neoclassical and heterodox), and econometrics enbypal$^{N_1}$ .
+
+Regardless, that is the situation that eventually led me to want to develop this model. As part of the coursework, we are in charge of the finances of a fictitious company, and the professor floats the idea of randomizing which companies will see a \textbf{deceleration} of their gross sales.
+
+That becomes the sentence that gets my head turning and has the idea of modeling a function that takes in the \textbf{acceleration} of some variable during a time series, and outputs a forecast for any given number of future time periods. However, I also want this to take into account historical data that we already have, relate it to the forecast, and also integrate a stochastic component to have some realism in the model.
+
+Thus, the mathematical model I am currently developing. The base idea is as follows:
+$$\kappa = f(\textrm{acceleration}_t)=\mathbb{X} $$
+Where $\kappa$ is the forecasting function and $\mathbb{X}$ is a matrix with all the variables that are forecasted for any given number of time periods.
+
+Over the course of this document, I will derive the Primary Equation of the Model, that gives us an acceleration in function of historical data, stochastic variables, and some pertinent parameters; equation which will be used in the next part, where I actually derive the function $\kappa$.
+
+Additional to the mathematical derivation, since this is GitHub, I will be developing a simulation of the model in R. Disclaimer: I am an amateur when it comes to coding in R, or coding generally, and this is also done as a learning experience for myself, hoping it will be useful to someone else.
+
+%----------------------------------------------------------
+\section{Sets and Dimensions}
+%----------------------------------------------------------
+
+Firstly, I want to define every dimension and every set we will be using notation-wise, which are defined as follows:
+
+\begin{center}
+\begin{tabular}{cl}
+\toprule
+Symbol & Meaning \\
+\midrule
+$k$ & Number of variables \\
+$n$ & Number of historical time periods \\
+$c$ & Number of forecast periods \\
+$j \in \{1,\dots,k\}$ & Variable index \\
+$t \in \{1,\dots,n\}$ & Time index \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The $j$ as the sole index instead of $i$ might seem awkward right now, but I believe I have a really good reason to prefer $j$ over $i$, which will become apparent later. I'm also not using $m$, the other typically used natural variable alongside $n$ because I think it looks funny.
+
+%----------------------------------------------------------
+\section{Scalar Difference Operator}
+%----------------------------------------------------------
+
+The main idea of this model is using \textbf{acceleration} of a set of data, but exactly what do I mean by acceleration in this context? The concept of acceleration will be defined via the \textbf{difference operator} $\delta$. Let's explore the scalar case before generalizing to several dimensions. 
+
+The $p$-th order relative difference of variable $j$ at time $t$ is defined recursively as:
+
+\begin{equation}
+    \delta^p x_t^j = \frac{\delta^{p-1}x_t^j - \delta^{p-1}x_{t-1}^j}{\delta^{p-1}x_{t-1}^j},
+    \qquad \delta^0 x_t^j = x_t^j
+\end{equation}
+As we can observe, the difference operator is in essence, a growth rate from one time period to the next.
+
+The first three special cases are:
+
+\begin{align}
+    \delta^1 x_t^j &= \frac{x_t^j - x_{t-1}^j}{x_{t-1}^j}
+    && \text{(growth rate)} \\[6pt]
+    \delta^2 x_t^j &= \frac{\delta^1 x_t^j - \delta^1 x_{t-1}^j}{\delta^1 x_{t-1}^j}
+    && \text{(acceleration)} \\[6pt]
+    \delta^3 x_t^j &= \frac{\delta^2 x_t^j - \delta^2 x_{t-1}^j}{\delta^2 x_{t-1}^j}
+    && \text{(jerk)}
+\end{align}
+The name of acceleration (and jerk), echo to derivatives in [continuous] differential calculus. This is no coincidence, as the difference operator is a discrete analogue of logarithmic derivatives.
+
+Recalling the logarithmic derivative in differential calculus,
+
+$$\frac{d}{dt} \ln f(t) = \frac{f'(t)}{f(t)} $$
+In discrete time, $f'(t) \approx f(t)-f(t-1) $, such that
+$$\frac{f(t)-f(t-1)}{f(t-1)} \approx  \frac{d}{dt} \ln f(t)$$
+Therefore, $\delta^1x_t^j$ is the discrete version of the first logarithmic derivative that measures growth rates, and similarly $\delta^2x_t^j$ to the acceleration of the logarithm, and so on. The general pattern is the next,
+$$\delta^px_t^j \longleftrightarrow \frac{d^p}{dt^p} \ln f(t) $$
+
+%----------------------------------------------------------
+\section{Matrices}
+%----------------------------------------------------------
+
+The \textbf{historical variables matrix} $\mathbf{X} \in \mathbb{R}^{n \times k}$ is:
+
+\begin{equation}
+    \mathbf{X} = \begin{bmatrix}
+        x_1^1 & x_1^2& \cdots & x_1^k \\
+        x_2^1& x_2^2 & \cdots & x_2^k \\
+        \vdots &\vdots & \ddots & \vdots \\
+        x_n^1 & x_n^2& \cdots & x_n^k
+    \end{bmatrix}
+\end{equation}
+Here, matrix $\mathbf{X}$ is where all historical data gets input. It has $k$ variables over $n$ time periods. Each column vector $\mathbf{x}^j = \left ( x_1^j ,x_2^j , \cdots ,x_n ^j \right )$ stores the data of one variable $j$ from the first time period $t=1$  up to $t=n$. This is by the way, why the variable index is $j$, because variables are stored as columns.
+
+The \textbf{growth matrix} $\Delta \mathbf{X} \in \mathbb{R}^{(n-1) \times k}$ is:
+
+\begin{equation}
+    \Delta \mathbf{X} = \begin{bmatrix}
+        \delta x_2^1 & \delta x_2^2 & \cdots & \delta x_2^k \\
+        \delta x_3^1 & \delta x_3^2 &\cdots & \delta x_3^k \\
+        \vdots & \vdots & \ddots & \vdots \\
+        \delta x_n^1 & \delta x_n^2 & \cdots & \delta x_n^k
+    \end{bmatrix}
+\end{equation}
+
+The \textbf{acceleration matrix} $\Delta^2 \mathbf{X} \in \mathbb{R}^{(n-2) \times k}$ is:
+
+\begin{equation}
+    \Delta^2 \mathbf{X} = \begin{bmatrix}
+        \delta^2 x_3^1 & \delta^2 x_3^2 & \cdots & \delta^2 x_3^k \\
+        \delta^2 x_4^1 & \delta^2 x_4^2 &\cdots & \delta^2 x_4^k \\
+        \vdots & \vdots & \ddots & \vdots \\
+        \delta^2 x_n^1 & \delta^2 x_n^2 & \cdots & \delta^2 x_n^k
+    \end{bmatrix}
+\end{equation}
+Each difference matrix $\Delta^p \mathbf{X} \in \mathbb{R}^{(n-p) \times k}$, since there is no difference operator for the first time period of the data set.
+
+%----------------------------------------------------------
+\section{Parameters}
+%----------------------------------------------------------
+
+\subsection{Empirical moments}
+
+The \textbf{empirical mean} of $\delta^2 x^j$ over the $n-2$ observed accelerations is:
+
+\begin{equation}
+    \mu_j = \frac{1}{n-2}\sum_{t=3}^{n}\delta^2 x_t^j
+\end{equation}
+
+The \textbf{empirical standard deviation} is:
+
+\begin{equation}
+    \sigma_j = \sqrt{\frac{\sum_{t=3}^{n}(\delta^2 x_t^j - \mu_j)^2}{n-3}}
+\end{equation}
+
+\subsection{Overshooting parameter}
+
+The \textbf{overshooting parameter} $\varepsilon_j$ controls the support of the stochastic matrices and is estimated from the empirical standard deviation:
+
+\begin{equation}
+    \varepsilon_j = \frac{\sigma_j}{1 + \sigma_j}, \quad \varepsilon_j \in [0,1)
+\end{equation}
+
+This maps $\sigma_j \in [0,\infty)$ to a bounded range, so that variables with higher historical volatility get wider stochastic support.
+
+\subsection{Memory decay and weighted lag}
+
+The \textbf{memory decay coefficient} $\lambda_j > 0$ controls how quickly the exponential weighting of historical accelerations decays. It is estimated per variable by minimizing in-sample one-step-ahead forecast error:
+
+\begin{equation}
+    \hat{\lambda}_j = \arg\min_{\lambda_j > 0} \sum_{t=3}^{n} \left(\delta^2 x_t^j - \widehat{\delta^2 x}_t^j(\lambda_j)\right)^2
+\end{equation}
+
+Given $\hat{\lambda}_j$, the exponential weights over the $n-2$ observed accelerations are:
+
+\begin{equation}
+    w_t^j = \frac{e^{\lambda_j(t-2)}}{\sum_{s=3}^{n} e^{\lambda_j(s-2)}}, \quad t = 3,\dots,n
+\end{equation}
+
+The \textbf{weighted lag} $\delta^2 x_L^j$ is then the exponentially weighted average of historical accelerations:
+
+\begin{equation}
+    \delta^2 x_L^j = \sum_{t=3}^{n} w_t^j \, \delta^2 x_t^j
+\end{equation}
+
+Recent periods receive higher weight, so $\delta^2 x_L^j$ is a smooth summary of historical acceleration that emphasizes the most recent behavior. When $\lambda_j \to 0$, $\delta^2 x_L^j \to \mu_j$; when $\lambda_j \to \infty$, $\delta^2 x_L^j \to \delta^2 x_n^j$.
+
+\subsection{Momentum weight}
+
+The \textbf{momentum weight} $\psi_j$ maps the inertia coefficient to the unit interval
+via the logistic function:
+
+\begin{equation}
+    \psi_j = \frac{1}{1+e^{-y_j}} \quad \Rightarrow \quad \psi_j \in (0,1)
+\end{equation}
+
+It has three special cases depending on specific values it may evaluate to, which are explained in the table below
+
+\begin{center}
+\begin{tabular}{cl}
+\toprule
+Value & Behavior \\
+\midrule
+$\psi_j \to 1$ & Pure momentum --- weighted lag dominates \\
+$\psi_j \to 0$ & Pure mean reversion --- pulls toward $\delta^2 x_L^j$ deterministically \\
+$\psi_j = 0.5$ & Equal weighting \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Inertia coefficient}
+
+The \textbf{inertia coefficient} $y_j \in \mathbb{R}$ measures the persistence of $\delta^2 x^j$
+and is chosen as one of three estimators:
+
+\begin{equation}
+    y_j = \begin{cases}
+        \rho_j
+            & \text{(lag-1 autocorrelation of } \delta^2 x^j\text{)} \\[6pt]
+        \dfrac{|\mu_j|}{\sigma_j}
+            & \text{(signal-to-noise ratio)} \\[10pt]
+        \dfrac{\mu_j}{\sigma_j/\sqrt{n-2}}
+            & \text{(t-statistic)}
+    \end{cases}
+\end{equation}
+
+
+
+\subsection{Parameter vectors and matrices}
+\subsubsection{Mean and Standard Deviation}
+The mean vector $\boldsymbol{\mu} \in \mathbb{R}^k$ and standard deviation vector $\boldsymbol{\sigma} \in \mathbb{R}^k$ contain the empirical moments of the accelerations of every variable,
+$$\boldsymbol{\mu} = \begin{bmatrix} \mu_1 \\ \mu_2 \\ \vdots \\ \mu_k \end{bmatrix}, \qquad
+\boldsymbol{\sigma} = \begin{bmatrix} \sigma_1 \\ \sigma_2 \\ \vdots \\ \sigma_k \end{bmatrix}$$
+These are descriptive parameters used to compute $\varepsilon_j$ and $y_j$, but do not appear directly in the model equation.
+
+\subsubsection{Momentum}
+The momentum vector $\boldsymbol{\psi}\in \mathbb{R}^k$ contains the momentum weights of every variable,
+$$\boldsymbol{\psi} = \begin{bmatrix} \psi_1 \\ \psi_2 \\ \vdots \\ \psi_k \end{bmatrix}$$
+The momentum matrix $\boldsymbol{\Psi} \in \mathbb{R}^{c \times k}$ is defined by
+$$\boldsymbol{\Psi} = \mathbf{1}_c \boldsymbol{\psi}^{\top} =
+        \begin{bmatrix}
+        \psi_1 & \psi_2 & \cdots & \psi_k \\
+        \psi_1 & \psi_2 & \cdots & \psi_k \\
+        \vdots & \vdots & \ddots & \vdots \\
+        \psi_1 & \psi_2 & \cdots & \psi_k \\
+        \end{bmatrix}$$
+
+\subsubsection{Stochastic Matrices}
+The two stochastic matrices $\mathbf{R},\tilde{\mathbf{R}}\in \mathbb{R}^{c \times k}$ have entries drawn independently per variable $j$ from $\mathcal{U}[-\varepsilon_j, 1+\varepsilon_j]$, such that
+$$\mathbf{R} = \begin{bmatrix}
+        r_{11} & r_{12} & \cdots & r_{1k} \\
+        r_{21} & r_{22} & \cdots & r_{2k} \\
+        \vdots & \vdots & \ddots & \vdots \\
+        r_{c1} & r_{c2} & \cdots & r_{ck} \\
+        \end{bmatrix} \quad ; \quad
+    \tilde{\mathbf{R}} = \begin{bmatrix}
+        \tilde{r}_{11} & \tilde{r}_{12} & \cdots & \tilde{r}_{1k} \\
+        \tilde{r}_{21} & \tilde{r}_{22} & \cdots & \tilde{r}_{2k} \\
+        \vdots & \vdots & \ddots & \vdots \\
+        \tilde{r}_{c1} & \tilde{r}_{c2} & \cdots & \tilde{r}_{ck} \\
+        \end{bmatrix}$$
+where $r_{tj}, \tilde{r}_{tj} \overset{iid}{\sim} \mathcal{U}[-\varepsilon_j, 1+\varepsilon_j]$. The support $[-\varepsilon_j, 1+\varepsilon_j]$ allows for mild overshooting beyond the weighted lag, with the degree of overshooting governed by $\varepsilon_j$.
+
+\subsubsection{Lag Matrix}
+The \textbf{lag matrix} $\Delta^2 \mathbf{X}_L \in \mathbb{R}^{c \times k}$ transmits historical information into the forecast via the exponentially weighted lag $\delta^2 x_L^j$:
+$$\Delta^2 \mathbf{X}_L = \mathbf{1}_c (\delta^2 x_L^{\,\cdot})^\top =
+\begin{bmatrix}
+\delta^2 x_L^1 & \delta^2 x_L^2 & \cdots & \delta^2 x_L^k \\
+\delta^2 x_L^1 & \delta^2 x_L^2 & \cdots & \delta^2 x_L^k \\
+\vdots         & \vdots         & \ddots & \vdots         \\
+\delta^2 x_L^1 & \delta^2 x_L^2 & \cdots & \delta^2 x_L^k
+\end{bmatrix}$$
+Each column broadcasts a single weighted summary of history across all $c$ forecast rows, making $\Delta^2 \mathbf{X}_L$ the single attractor of the model equation.
+
+\begin{center}
+\begin{tabular}{cll}
+\toprule
+Symbol & Type & Definition \\
+\midrule
+$\boldsymbol{\mu}$ & $\mathbb{R}^k$ & $(\mu_1,\dots,\mu_k)^\top$ \\
+$\boldsymbol{\sigma}$ & $\mathbb{R}^k$ & $(\sigma_1,\dots,\sigma_k)^\top$ \\
+$\boldsymbol{\varepsilon}$ & $\mathbb{R}^k$ & $(\varepsilon_1,\dots,\varepsilon_k)^\top$, $\varepsilon_j = \sigma_j/(1+\sigma_j)$ \\
+$\boldsymbol{\lambda}$ & $\mathbb{R}^k$ & $(\lambda_1,\dots,\lambda_k)^\top$, estimated per variable \\
+$\delta^2 x_L^j$ & $\mathbb{R}$ & Exponentially weighted lag for variable $j$ \\
+$\boldsymbol{\psi}$ & $\mathbb{R}^k$ & $(\psi_1,\dots,\psi_k)^\top$ \\
+$\Psi$ & $\mathbb{R}^{c\times k}$ & $\mathbf{1}_c\boldsymbol{\psi}^\top$ \\
+$R,\tilde{R}$ & $\mathbb{R}^{c\times k}$ & $r_{tj},\tilde{r}_{tj} \overset{iid}{\sim} \mathcal{U}[-\varepsilon_j, 1+\varepsilon_j]$ \\
+$\Delta^2 \mathbf{X}_L$ & $\mathbb{R}^{c\times k}$ & $\mathbf{1}_c(\delta^2 x_L^{\,\cdot})^\top$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%----------------------------------------------------------
+\section{Model Equation}
+%----------------------------------------------------------
+
+\begin{equation}
+\boxed{
+    \Delta^2 \mathbf{X}_f = \Delta^2 \mathbf{X}_L \odot \left(\Psi \odot R + \mathbf{1}_c\mathbf{1}_k^\top - \Psi\right) + \tilde{R} \odot \mathbf{1}_c\boldsymbol{\sigma}^\top
+}
+\end{equation}
+
+where $\Delta^2 \mathbf{X}_f \in \mathbb{R}^{c \times k}$ is the forecast acceleration matrix and $\odot$ denotes the Hadamard (elementwise) product. The first term anchors the forecast to the exponentially weighted historical lag $\Delta^2 \mathbf{X}_L$, with $\Psi$ controlling how stochastically the model approaches it. The second term adds variable-scaled noise centered around zero.
+
+%----------------------------------------------------------
+\section{Theoretical Properties}
+%----------------------------------------------------------
+
+\begin{proposition}[Unconditional Stationarity]
+Let $\{\delta^2 x_t^j\}$ be generated by the Kappa Model. Then for all
+$j \in \{1,\dots,k\}$ and all $y_j \in \mathbb{R}$, the process is strictly
+stationary.
+\end{proposition}
+
+\begin{proof}
+Since $\Psi$ is diagonal in effect, component $j$ evolves independently as:
+\begin{equation}
+    \delta^2 x_t^j = \delta^2 x_L^j \cdot \left(\psi_j r_t^j + 1 - \psi_j\right) + \tilde{r}_t^j \sigma_j
+\end{equation}
+where $r_t^j, \tilde{r}_t^j \sim \mathcal{U}[-\varepsilon_j, 1+\varepsilon_j]$. This is a random coefficients AR(1) process of the form $z_t = a_t z_{t-1} + b_t$ with $a_t = \psi_j r_t^j + 1 - \psi_j$ and $z_{t-1} = \delta^2 x_L^j$ fixed. By the Nicholls--Quinn theorem (1982), strict stationarity holds if and only if $\mathbb{E}[\log|a_t|] < 0$. Since $r_t^j \sim \mathcal{U}[-\varepsilon_j, 1+\varepsilon_j]$ and $\psi_j \in (0,1)$:
+\begin{equation}
+    \mathbb{E}[a_t] = \psi_j \cdot \frac{1}{2} + 1 - \psi_j = 1 - \frac{\psi_j}{2} \in \left(\frac{1}{2}, 1\right)
+\end{equation}
+Since $a_t \in (1-\psi_j(1+\varepsilon_j),\, 1+\psi_j\varepsilon_j)$ and $\varepsilon_j \in [0,1)$, the coefficient $a_t$ is bounded away from explosive values. Moreover $\mathbb{E}[\log|a_t|] < \log\mathbb{E}[a_t] < 0$ by Jensen's inequality, since $a_t < 1$ on average and $\log$ is concave. Joint stationarity follows from the independence of components under the diagonal structure of $\Psi$.
+\end{proof}
+
+\begin{corollary}
+Stationarity holds for all three estimators of $y_j$, since each maps to
+$\psi_j \in (0,1)$ via the logistic function regardless of the estimator chosen.
+\end{corollary}
+
+%----------------------------------------------------------
+\section{Disclaimers and Author's Notes}
+%----------------------------------------------------------
+\subsection{Disclaimers}
+
+This is Work In Progress; I will be releasing a file where I derive the actual $\kappa$ function later; and then coding it in R. 
+
+I am also an amateur, as a college student in Economics, this is amateur work and it is not part of academic research just yet. It is simply supposed to serve as a launching pad for my ideas that may become useful later in my career, or better yet, contribute to someone else.
+
+\subsection{$N_i$ Notes}
+$N_1$ : Enbypal := Word I coined as a portmanteau of enby (nickname for non-binary people) and pal.
+
+\bibliographystyle{apacite}
+
+\begin{thebibliography}{}
+
+\bibitem[Nicholls \& Quinn(1982)]{nicholls1982}
+Nicholls, D. F., \& Quinn, B. G. (1982).
+\textit{Random coefficient autoregressive models: An introduction}.
+New York, NY: Springer.
+
+\end{thebibliography}
+
+\end{document}
