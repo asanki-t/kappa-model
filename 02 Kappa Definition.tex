@@ -1,0 +1,685 @@
+\documentclass{article}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{apacite}
+\geometry{margin=1in}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}[proposition]
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\title{Kappa Model : Volume 2 \\[0.5em]
+\large Inverse Operator, Reconstruction, and the Forecast Function $\kappa$}
+\author{Azul Kadi \textbar\ asanki-t}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Motivation}
+
+Volume 1 derived the primary model equation, which produces a matrix of
+forecasted accelerations $\Delta^2\mathbf{X}_f \in \mathbb{R}^{c \times k}$:
+
+\begin{equation}
+\Delta^2 \mathbf{X}_f = \Delta^2 \mathbf{X}_L \odot
+\left(\Psi \odot \mathbf{R} + \mathbf{1}_c\mathbf{1}_k^\top - \Psi\right)
++ \tilde{\mathbf{R}} \odot \mathbf{1}_c\boldsymbol{\sigma}^\top
+\tag{V1}
+\end{equation}
+
+Accelerations are not useful as a final output, while what is ultimately needed
+are absolute level forecasts. This requires unwinding $\Delta^2\mathbf{X}_f$ back
+through two orders of reconstruction: from accelerations to growth rates,
+and from growth rates to levels. This volume develops the mathematical
+machinery for that reconstruction, defines the full forecast function
+$\kappa$, and characterizes the error structure of the model.
+
+All notation from Volume 1 carries over without modification. A summary of
+key symbols is given in the appendix.
+
+\section{Inverse Difference Operator / Compound Operator}
+
+\begin{definition}[Inverse Difference Operator $\varsigma^p$]
+The \textbf{inverse difference operator} $\varsigma^p$ is defined
+recursively as:
+\begin{equation}
+    \varsigma^p x_t^j = \varsigma^1\!\left(\varsigma^{p-1} x_t^j\right)
+\end{equation}
+with base case:
+\begin{equation}
+    \varsigma^1 x_t^j = x_{t-1}^j\left(1 + x_t^j\right)
+\end{equation}
+\end{definition}
+
+\begin{remark}[Notation]
+The symbol $\varsigma$ (variant sigma) was chosen because it is visually
+related to $\sigma$, echoing the analogy with integration, while being
+distinct from both $\delta$ and $\Sigma$. The pairing $\delta^p / \varsigma^p$ visually
+communicates the differentiation/integration duality established in
+Volume 1.
+\end{remark}
+
+\begin{remark}[Domain]
+Unlike $\delta^p$, which requires $\delta^{p-1}x_{t-1}^j \neq 0$ since
+division is involved, the base case $\varsigma x_t^j = x_{t-1}^j(1+x_t^j)$
+involves no division. Therefore $\varsigma^p$ is defined on all of
+$\mathbb{R}$, while $\delta^p$ has a restricted domain.
+\end{remark}
+
+Chaining $\varsigma$ from anchor time $t_0$ to $t > t_0$ yields the
+general level-recovery formula:
+
+\begin{equation}
+    x_t^j = x_{t_0}^j \prod_{s=t_0+1}^{t}\left(1 + \delta x_s^j\right)
+\end{equation}
+
+This telescopes exactly, not approximately, and is the discrete analogue of
+the continuous recovery
+$f(t) = f(t_0)\exp\!\left(\int_{t_0}^t \frac{d}{ds}\ln f\,ds\right)$,
+reinforcing the correspondence
+$\delta^p \longleftrightarrow \frac{d^p}{dt^p}\ln f$ from Volume 1.
+
+Recovering levels from $p$-th order differences requires exactly $p$ anchor
+values, applied sequentially:
+
+\begin{equation}
+\delta^2 x^j
+\;\xrightarrow{\;\varsigma[\,\cdot\,;\;\delta x_{t_0}^j]\;}
+\delta x^j
+\;\xrightarrow{\;\varsigma[\,\cdot\,;\;x_{t_0}^j]\;}
+x^j
+\end{equation}
+
+In the context of the Kappa Model, both anchors are observed quantities: the last row of $\Delta\mathbf{X}$ and the last row of $\mathbf{X}$ respectively, therefore no additional estimation is required.
+
+\section{Columnwise Cumulative Product Operator}
+
+\begin{definition}[Columnwise Cumulative Product Operator $\Pi$]
+For a matrix $\mathbf{A} \in \mathbb{R}^{c \times k}$, the
+\textbf{columnwise cumulative product operator}
+$\Pi : \mathbb{R}^{c \times k} \to \mathbb{R}^{c \times k}$ is defined
+entrywise as:
+\begin{equation}
+    \Pi_{s=1}^{\tau}[\mathbf{A}]_{\tau j}
+    = \prod_{s=1}^{\tau} a_{sj},
+    \qquad \tau = 1,\dots,c,\quad j = 1,\dots,k
+\end{equation}
+with the convention $\Pi_{s=1}^{0}[\mathbf{A}]_j = 1$ for all $j$.
+Explicitly:
+\begin{equation}
+    \Pi[\mathbf{A}] = \begin{bmatrix}
+        a_{11} & a_{12} & \cdots & a_{1k} \\
+        a_{11}a_{21} & a_{12}a_{22} & \cdots & a_{1k}a_{2k} \\
+        \vdots & \vdots & \ddots & \vdots \\
+        \prod_{s=1}^{c}a_{s1} & \prod_{s=1}^{c}a_{s2}
+            & \cdots & \prod_{s=1}^{c}a_{sk}
+    \end{bmatrix}
+\end{equation}
+\end{definition}
+
+\begin{remark}[Index convention]
+The bounds $s=1$ to $\tau$ are the default throughout this volume and are
+omitted from the notation from now on, writing $\Pi[\mathbf{A}]$ rather than
+$\Pi_{s=1}^{\tau}[\mathbf{A}]$, unless otherwise specified.
+\end{remark}
+
+The key properties of $\Pi$ are as follows.
+
+\begin{enumerate}
+    \item \textbf{Identity element.}
+        $\Pi[\mathbf{1}_c\mathbf{1}_k^\top] = \mathbf{1}_c\mathbf{1}_k^\top$.
+
+    \item \textbf{Hadamard compatibility.} For
+        $\mathbf{A}, \mathbf{B} \in \mathbb{R}^{c \times k}$:
+        \begin{equation}
+            \Pi[\mathbf{A} \odot \mathbf{B}]
+            = \Pi[\mathbf{A}] \odot \Pi[\mathbf{B}]
+        \end{equation}
+        since cumulative products distribute over elementwise products.
+
+    \item \textbf{Non-commutativity with row permutations.}
+        $\Pi[\mathbf{A}]$ is not invariant to row reordering, since the
+        running product depends on the order of rows. This distinguishes
+        $\Pi$ from purely statistical operators.
+
+    \item \textbf{Connection to $\delta$ and $\varsigma$.} For any column
+        $j$:
+        \begin{equation}
+            \Pi\!\left[\mathbf{1}_c\mathbf{1}_k^\top
+                + \Delta^p\mathbf{X}_f\right]_{\tau j}
+            = \prod_{s=1}^{\tau}(1 + \delta^p x_{n+s}^j)
+        \end{equation}
+        which is precisely the telescoping product in the scalar
+        reconstruction formula.
+\end{enumerate}
+
+\section{Matrix Form of $\varsigma^p$}
+
+With $\Pi$ defined independently, $\varsigma^p$ can be written in closed
+matrix form. Define the two anchor vectors extracted directly from
+historical data:
+
+\begin{equation}
+    \mathbf{x}_n = \text{last row of } \mathbf{X} \in \mathbb{R}^k,
+    \qquad
+    \boldsymbol{\delta} \mathbf{x}_n
+    = \text{last row of } \Delta\mathbf{X} \in \mathbb{R}^k
+\end{equation}
+
+The \textbf{$p$-th order matrix inverse operator} is then:
+
+\begin{equation}
+    \varsigma^p\!\left[\Delta^p\mathbf{X}_f\,;\,
+    \Delta^{p-1}\mathbf{x}_n, \dots, \mathbf{x}_n\right]
+    = \Pi\!\left[\mathbf{1}_c\mathbf{1}_k^\top
+        + \Delta^p\mathbf{X}_f\right]
+    \odot \left(\mathbf{1}_c(\Delta^{p-1}\mathbf{x}_n)^\top\right)
+\end{equation}
+
+The structure is always the same: a cumulative product of increments scaled
+by the anchor, broadcast across all $c$ rows via the outer product with
+$\mathbf{1}_c$. The operator $\varsigma^p$ requires exactly $p$ anchor
+vectors, in direct analogy with $p$ constants of integration. The two
+cases relevant to this model are:
+
+\begin{align}
+    \varsigma\!\left[\Delta^2\mathbf{X}_f\,;\,
+        \boldsymbol{\delta}\mathbf{x}_n\right]
+    &= \Pi\!\left[\mathbf{1}_c\mathbf{1}_k^\top
+        + \Delta^2\mathbf{X}_f\right]
+        \odot \left(\mathbf{1}_c
+        (\boldsymbol{\delta}\mathbf{x}_n)^\top\right)
+        = \Delta\mathbf{X}_f \\[6pt]
+    \varsigma^2\!\left[\Delta\mathbf{X}_f\,;\,
+        \mathbf{x}_n\right]
+    &= \Pi\!\left[\mathbf{1}_c\mathbf{1}_k^\top
+        + \Delta\mathbf{X}_f\right]
+        \odot \left(\mathbf{1}_c\mathbf{x}_n^\top\right)
+        = \mathbf{X}_f
+\end{align}
+
+\section{Mutual Invertibility of $\delta^p$ and $\varsigma^p$}
+
+\begin{proposition}[Mutual Invertibility]
+Let $\Delta^p\mathbf{X}_f \in \mathbb{R}^{c \times k}$ with all entries of
+$\mathbf{1}_c\mathbf{1}_k^\top + \Delta^p\mathbf{X}_f$ nonzero. Then
+$\delta^p$ and $\varsigma^p$ are two-sided inverses.
+
+\vspace{0.5em}
+\textbf{Right inverse} ($\varsigma^p$ undoes $\delta^p$):
+\begin{equation}
+    \delta^p\!\left[\varsigma^p\!\left[\Delta^p\mathbf{X}_f\,;\,
+    \Delta^{p-1}\mathbf{x}_n,\dots,\mathbf{x}_n\right]\right]
+    = \Delta^p\mathbf{X}_f
+\end{equation}
+
+\textbf{Left inverse} ($\delta^p$ undoes $\varsigma^p$):
+\begin{equation}
+    \varsigma^p\!\left[\delta^p\!\left[\Delta^{p-1}\mathbf{X}_f\right]\,;\,
+    \Delta^{p-1}\mathbf{x}_n,\dots,\mathbf{x}_n\right]
+    = \Delta^{p-1}\mathbf{X}_f
+\end{equation}
+
+Both hold columnwise, independently for each $j \in \{1,\dots,k\}$.
+\end{proposition}
+
+\begin{proof}
+For a single column $j$, the right inverse follows by substituting the
+definition of $\delta^1$ into $\varsigma^1$:
+\begin{equation}
+    \delta\!\left[\varsigma^1 x_t^j\right]
+    = \frac{x_{t-1}^j(1+x_t^j) - x_{t-1}^j}{x_{t-1}^j}
+    = x_t^j \checkmark
+\end{equation}
+The left inverse follows by substituting $\delta$ into $\varsigma$:
+\begin{equation}
+    \varsigma\!\left[\delta x_t^j\right]
+    = x_{t-1}^j\!\left(1
+        + \frac{x_t^j - x_{t-1}^j}{x_{t-1}^j}\right)
+    = x_t^j
+\end{equation}
+The general $p$-th order result follows by induction, applying the base
+case $p$ times. The nonzero condition ensures no division by zero occurs
+anywhere in the chain.
+\end{proof}
+
+\begin{remark}[Economic interpretation of the nonzero condition]
+The nonzero condition requires that no variable has a growth rate of
+exactly $-1$ at any point in the historical or forecast data, since a
+$-100\%$ period-on-period change means the variable hit zero and the
+percentage change becomes undefined. This is economically natural and is
+assumed to hold throughout without further comment.
+\end{remark}
+
+\section{The Forecast Function $\kappa$}
+
+\subsection{Definition}
+
+\begin{definition}[Forecast Function $\kappa$]
+The \textbf{forecast function} $\kappa$ is defined as:
+
+\begin{equation}
+\boxed{
+    \kappa(\mathbf{X}[W^*], c, M, \alpha, \bar{\rho})
+    = \left(\mathbb{X},\; \mathcal{B}^\alpha,\; \boldsymbol{\Phi}\right)
+}
+\end{equation}
+
+where $\mathbb{X} = \mathbf{X}_f \in \mathbb{R}^{c \times k}$ is the
+forecast matrix containing only the $c$ forecasted periods,
+$\mathcal{B}^\alpha$ is the confidence band matrix at level $\alpha$,
+and $\boldsymbol{\Phi} \in \{0,1\}^{c \times k}$ is the reliability flag
+matrix. The parameter $W^*$ is determined internally from $\mathbf{X}$
+via cross-validation and is not a direct user input. The user-specified
+inputs and their domains are:
+
+\begin{center}
+\begin{tabular}{cll}
+\toprule
+Input & Domain & Controls \\
+\midrule
+$\mathbf{X}$ & $\mathbb{R}^{n \times k}$ & Historical data \\
+$c$ & $\mathbb{N}$ & Forecast horizon \\
+$M$ & $\mathbb{N}$ & Monte Carlo sample size \\
+$\alpha$ & $(0,1)$ & Confidence level \\
+$\bar{\rho}$ & $\mathbb{R}_{>0}$ & Reliability threshold \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{definition}
+
+The full domain and codomain are:
+\begin{equation}
+\kappa :
+\mathbb{R}^{n \times k} \times \mathbb{N} \times \mathbb{N}
+\times (0,1) \times \mathbb{R}_{>0}
+\;\to\;
+\mathbb{R}^{c \times k} \times \mathbb{R}^{c \times k \times 2}
+\times \{0,1\}^{c \times k}
+\end{equation}
+
+\subsection{Core Reconstruction}
+
+The point forecast $\mathbb{X}$ is obtained via:
+
+\begin{equation}
+\mathbb{X} = \varsigma^2\!\left[
+    \Delta^2\mathbf{X}_f(\mathbf{X}[W^*], c)\,;\,
+    \mathbf{x}_n,\, \boldsymbol{\delta}\mathbf{x}_n
+\right]
+\end{equation}
+
+where $\Delta^2\mathbf{X}_f(\mathbf{X}[W^*], c)$ denotes the output of
+(V1) given the restricted historical matrix $\mathbf{X}[W^*]$ and $c$.
+Substituting the matrix form of $\varsigma^2$ explicitly:
+
+\begin{equation}
+\mathbb{X} =
+\Pi\!\left[\mathbf{1}_c\mathbf{1}_k^\top
+    + \Pi\!\left[\mathbf{1}_c\mathbf{1}_k^\top
+        + \Delta^2\mathbf{X}_f\right]
+    \odot \left(\mathbf{1}_c
+    (\boldsymbol{\delta}\mathbf{x}_n)^\top\right)
+\right]
+\odot \left(\mathbf{1}_c\mathbf{x}_n^\top\right)
+\end{equation}
+
+Reading inside out: the inner $\Pi$ converts forecasted accelerations into
+cumulative growth factors; scaling by
+$\mathbf{1}_c(\boldsymbol{\delta}\mathbf{x}_n)^\top$ produces forecasted
+growth rates; the outer $\Pi$ converts those into cumulative level factors;
+and scaling by $\mathbf{1}_c\mathbf{x}_n^\top$ produces the final forecast.
+
+\subsection{Three-Stage Structure}
+
+$\kappa$ decomposes naturally into three stages:
+
+\begin{enumerate}
+    \item \textbf{Preprocessing (deterministic).} From $\mathbf{X}[W^*]$,
+        compute $\Delta\mathbf{X}$ and $\Delta^2\mathbf{X}$, estimate all
+        parameters ($\mu_j$, $\sigma_j$, $\varepsilon_j$, $\hat{\lambda}_j$,
+        $\delta^2 x_L^j$, $y_j$, $\psi_j$), and extract anchor vectors
+        $\mathbf{x}_n$ and $\boldsymbol{\delta}\mathbf{x}_n$.
+
+    \item \textbf{Stochastic core.} Draw $\mathbf{R}^{(m)}$,
+        $\tilde{\mathbf{R}}^{(m)}$ for $m = 1, \dots, M$ and apply (V1) to
+        produce $\Delta^2\mathbf{X}_f^{(m)}$ for each draw.
+
+    \item \textbf{Reconstruction (deterministic).} Apply $\varsigma^2$ to
+        each $\Delta^2\mathbf{X}_f^{(m)}$ using the two anchor vectors to
+        produce $\mathbb{X}^{(m)}$. Summarize across $m$ to obtain
+        $\mathbb{X}$, $\mathcal{B}^\alpha$, and $\boldsymbol{\Phi}$.
+\end{enumerate}
+
+Stochasticity is contained entirely in Stage~2. The distribution of
+$\mathbb{X}$ is therefore fully characterized by the distribution of
+$\Delta^2\mathbf{X}_f$, and the Monte Carlo procedure reduces to
+repeatedly drawing $\mathbf{R}$ and $\tilde{\mathbf{R}}$.
+
+\subsection{Structural Properties}
+
+\begin{enumerate}
+    \item \textbf{Stationarity is inherited.} Proposition 1 of Volume 1
+        established that $\Delta^2\mathbf{X}_f$ is strictly stationary.
+        Since $\varsigma^2$ is a deterministic transformation of it,
+        $\mathbb{X}$ is well-behaved in distribution.
+
+    \item \textbf{Forecast is anchored to history.} The anchor vectors
+        $\mathbf{x}_n$ and $\boldsymbol{\delta}\mathbf{x}_n$ ensure
+        continuity at $t = n$ and as such, there is no discontinuity between the
+        last observed level and growth rate and the first forecast period.
+
+    \item \textbf{Stochastic component represents genuine uncertainty.}
+        The exponential widening of the forecast distribution with $c$ is
+        not a flaw to be corrected but $\kappa$ correctly representing
+        the irreducible uncertainty of long-horizon forecasting.
+\end{enumerate}
+
+\section{Error Analysis}
+
+$\kappa$ carries two distinct and structurally different sources of error.
+
+\subsection{Forecast Horizon Error (from $c$)}
+
+Suppose the model equation produces an additive error $e_s^j$ at each
+forecast step, so the actual output is $\delta^2 x_{n+s}^j + e_s^j$
+instead of the true acceleration. The ratio of reconstructed to true
+growth rate at horizon $\tau$ is:
+
+\begin{equation}
+    \prod_{s=1}^{\tau}
+    \frac{1 + \delta^2 x_{n+s}^j + e_s^j}{1 + \delta^2 x_{n+s}^j}
+    \approx \exp\!\left(\sum_{s=1}^{\tau}
+    \frac{e_s^j}{1 + \delta^2 x_{n+s}^j}\right)
+\end{equation}
+
+for small $e_s^j$. The error at the growth rate level grows
+\textbf{exponentially in $\tau$}. The outer $\Pi$ then compounds it
+again, so the error at the level forecast $\mathbb{X}$ is doubly
+exponential in $c$. 
+
+\subsection{Historical Window Error (from $n$)}
+
+Every parameter estimated from the historical window carries estimation
+error. For the empirical moments, by standard results:
+
+\begin{equation}
+    \mathrm{Var}(\hat{\mu}_j) \sim \frac{\sigma_j^2}{n-2},
+    \qquad \text{so estimation error} \sim O\!\left(\frac{1}{\sqrt{n}}\right)
+\end{equation}
+
+However, if the data generating process has shifted at some point within
+the window, which is likely in economics over long horizons, then $\hat{\mu}_j$,
+$\hat{\sigma}_j$, and $\hat{\lambda}_j$ estimate a mixture of regimes
+rather than the current one. This \textbf{bias term} does not decrease
+with $n$ and may increase as older, less relevant observations are
+included. The total error structure is:
+
+\begin{equation}
+    \mathrm{Error}(n) \sim
+    \underbrace{\frac{C_1}{\sqrt{n}}}_{\text{variance, decreasing}}
+    +\underbrace{C_2(n)}_{\text{bias, potentially increasing}}
+\end{equation}
+
+This means that choosing $n$ is not a purely statistical decision but an
+economic one: selecting $n$ implicitly asserts that the dynamics of the
+variables have been stable for the last $n$ periods. The model cannot
+detect structural breaks on its own.
+
+\subsection{Interaction}
+
+The estimation error from $n$ enters $\kappa$ through the model equation
+and is then compounded multiplicatively through $c$ periods of nested
+$\Pi$ operations:
+
+\begin{equation}
+    \mathrm{Total\ Error}
+    \approx \left(\frac{C_1}{\sqrt{n}} + C_2(n)\right)
+    \cdot \exp(c \bar{e})
+\end{equation}
+
+where $\bar{e}$ denotes the average per-period error. The two sources
+\textbf{multiply} rather than add, meaning that even a small bias from
+a misrepresentative historical window becomes serious at long forecast
+horizons.
+
+\section{Rolling Window}
+
+\subsection{Definition}
+
+For a window size $W \in \{3, \dots, n\}$, define the \textbf{restricted
+historical matrix} $\mathbf{X}[W]$ as the last $W$ rows of $\mathbf{X}$:
+
+\begin{equation}
+    \mathbf{X}[W] = \begin{bmatrix}
+        x_{n-W+1}^1 & \cdots & x_{n-W+1}^k \\
+        \vdots & \ddots & \vdots \\
+        x_n^1 & \cdots & x_n^k
+    \end{bmatrix} \in \mathbb{R}^{W \times k}
+\end{equation}
+
+Every parameter estimate becomes a function of $W$: $\hat{\mu}_j(W)$,
+$\hat{\sigma}_j(W)$, $\hat{\lambda}_j(W)$, and so on. The anchor vectors
+$\mathbf{x}_n$ and $\boldsymbol{\delta}\mathbf{x}_n$ are unaffected,
+since they are always the last observed row of $\mathbf{X}$ and
+$\Delta\mathbf{X}$ respectively. The lower bound $W = 3$ is required
+since $\Delta^2\mathbf{X}$ needs at least one row, which requires
+$W \geq 3$.
+
+\subsection{Optimal Window Size}
+
+The optimal window $W^*$ minimizes the total error $C_1/\sqrt{W} + C_2(W)$
+jointly. Since $C_2(W)$ is not directly observable, $W^*$ is estimated
+via \textbf{time-series cross-validation}. Fix a holdout length
+$H = \lfloor n/5 \rfloor$. For each candidate $W \in \{3, \dots, n\}$:
+
+\begin{enumerate}
+    \item Estimate all parameters from $\mathbf{X}[W]$ using only the
+        first $n - H$ rows.
+    \item Generate one-step-ahead forecasts for periods
+        $n - H + 1$ to $n$.
+    \item Compute the mean squared forecast error at the acceleration
+        level:
+        \begin{equation}
+            \mathrm{MSFE}(W) = \frac{1}{Hk}\sum_{h=1}^{H}\sum_{j=1}^{k}
+            \left(\delta^2 x_{n-H+h}^j
+                - \widehat{\delta^2 x}_{n-H+h}^j(W)\right)^2
+        \end{equation}
+\end{enumerate}
+
+Then:
+
+\begin{equation}
+    W^* = \arg\min_{W \in \{3,\dots,n\}} \mathrm{MSFE}(W)
+\end{equation}
+
+\begin{remark}
+$H = \lfloor n/5 \rfloor$ is the default holdout length, reserving the
+last fifth of the data as the validation set. The rolling window is not
+merely a statistical correction. It is a modeling choice about which
+history is believed to be relevant to current dynamics, and as such
+cannot be automated away entirely.
+\end{remark}
+
+\section{Confidence Bands and Reliability Flags}
+
+\subsection{Monte Carlo Procedure}
+
+With $W^*$ fixed, stochasticity is entirely confined to Stage~2 of
+$\kappa$. The distribution of $\mathbb{X}$ is approximated via Monte
+Carlo. For $m = 1, \dots, M$:
+
+\begin{enumerate}
+    \item Draw $\mathbf{R}^{(m)}, \tilde{\mathbf{R}}^{(m)} \in
+        \mathbb{R}^{c \times k}$ with entries
+        $r_{tj}^{(m)}, \tilde{r}_{tj}^{(m)}
+        \overset{iid}{\sim} \mathcal{U}[-\varepsilon_j, 1+\varepsilon_j]$.
+    \item Compute $\mathbb{X}^{(m)} = \kappa(\mathbf{X}[W^*], c)$
+        using draw $m$.
+\end{enumerate}
+
+This yields an empirical distribution of forecast matrices
+$\{\mathbb{X}^{(m)}\}_{m=1}^M$.
+
+\begin{remark}[$M$ as a free parameter]
+$M \in \mathbb{N}$ is user-specified and carries no default in the model.
+Quantile estimates at level $\alpha$ stabilize at a rate of
+$O(1/\sqrt{M})$. For small $\alpha$ (e.g.\ $\alpha = 0.05$), larger $M$
+is required for tail stability than for central quantiles. The choice of
+$M$ should reflect the precision required for the intended application.
+\end{remark}
+
+\subsection{Confidence Band Matrix}
+
+The \textbf{confidence band at level $\alpha$} for variable $j$ at
+forecast period $\tau$ is:
+
+\begin{equation}
+    \mathcal{B}^\alpha_{\tau j} =
+    \left[
+        Q_{\alpha/2}\!\left(\{x_{\tau j}^{(m)}\}_{m=1}^M\right),\;
+        Q_{1-\alpha/2}\!\left(\{x_{\tau j}^{(m)}\}_{m=1}^M\right)
+    \right]
+\end{equation}
+
+where $Q_p$ denotes the $p$-th empirical quantile across the $M$ Monte
+Carlo draws. The \textbf{band matrix} at level $\alpha$ is:
+
+\begin{equation}
+    \mathcal{B}^\alpha =
+    \left[\mathcal{B}^\alpha_{\tau j}\right]_{\substack{
+        \tau = 1,\dots,c \\ j = 1,\dots,k}}
+    \in \mathbb{R}^{c \times k \times 2}
+\end{equation}
+
+The point forecast $\mathbb{X}$ is taken as the median across Monte Carlo
+draws, like \ $x_{\tau j} = Q_{0.5}(\{x_{\tau j}^{(m)}\}_{m=1}^M)$.
+
+\subsection{Reliability Flag Matrix}
+
+Define the \textbf{relative band width} at period $\tau$ for variable
+$j$ as:
+
+\begin{equation}
+    \rho_{\tau j} = \frac{Q_{1-\alpha/2} - Q_{\alpha/2}}
+    {\left|Q_{0.5}\right|}
+\end{equation}
+
+The \textbf{reliability flag} $\phi_{\tau j}$ is:
+
+\begin{equation}
+    \phi_{\tau j} = \mathbf{1}\!\left[\rho_{\tau j} \geq \bar{\rho}\right]
+    = \begin{cases}
+        1 & \text{if } \rho_{\tau j} \geq \bar{\rho}
+            \quad \text{(forecast flagged as unreliable)} \\
+        0 & \text{if } \rho_{\tau j} < \bar{\rho}
+            \quad \text{(forecast reliable)}
+    \end{cases}
+\end{equation}
+
+where $\mathbf{1}[\cdot]$ is the indicator function, which takes the
+value 1 if the condition in brackets is true and 0 otherwise, and
+$\bar{\rho} \in \mathbb{R}_{>0}$ is the user-specified reliability
+threshold. The default is $\bar{\rho} = 2$, meaning a forecast is
+flagged when the 95\% band exceeds twice the absolute median forecast.
+Stacking into matrix form:
+
+\begin{equation}
+    \boldsymbol{\Phi} =
+    \left[\phi_{\tau j}\right]_{\substack{
+        \tau = 1,\dots,c \\ j = 1,\dots,k}}
+    \in \{0,1\}^{c \times k}
+\end{equation}
+
+The \textbf{reliable horizon} for variable $j$ is:
+
+\begin{equation}
+    c^*_j = \max\left\{\tau \in \{1,\dots,c\} :
+    \phi_{\tau j} = 0\right\}
+\end{equation}
+
+with the convention $c^*_j = 0$ if $\phi_{1j} = 1$. The flag
+$\boldsymbol{\Phi}$ is just a warning, since $\kappa$ always returns the
+full forecast for all $c$ periods and all $k$ variables. No forecast is
+withheld; $\boldsymbol{\Phi}$ communicates where the user should beware.
+
+\subsection{How the Corrections Compose}
+
+The rolling window and confidence bands form a pipeline:
+
+\begin{equation}
+W^* \;\longrightarrow\;
+\text{well-estimated parameters} \;\longrightarrow\;
+\kappa\text{ run }M\text{ times} \;\longrightarrow\;
+\mathcal{B}^\alpha,\;\boldsymbol{\Phi}
+\end{equation}
+
+The rolling window controls where the distribution of $\mathbb{X}$ is
+centered; the confidence bands characterize how wide it is. Neither
+correction is meaningful without the other.
+
+\section{Disclaimers and Author's Notes}
+
+This is Work In Progress. The next step is either to implement $\kappa$ in R,
+developing the simulation alongside the mathematical derivation; or formalize extensions to the model in a purely mathematical way as I have done so far. As with Volume 1, this is amateur work by a university student in Economics and is intended as a launching pad for ideas that may become useful later, or maybe even contribute to someone else.
+
+\appendix
+\section{Key Notation from Volume 1}
+
+\begin{center}
+\begin{tabular}{cll}
+\toprule
+Symbol & Type & Definition \\
+\midrule
+$k$ & $\mathbb{N}$ & Number of variables \\
+$n$ & $\mathbb{N}$ & Number of historical time periods \\
+$c$ & $\mathbb{N}$ & Number of forecast periods \\
+$j \in \{1,\dots,k\}$ & Index & Variable index (column) \\
+$t \in \{1,\dots,n\}$ & Index & Time index \\
+$\delta^p x_t^j$ & $\mathbb{R}$ &
+    $p$-th order relative difference \\
+$\mathbf{X}$ & $\mathbb{R}^{n\times k}$ &
+    Historical variables matrix \\
+$\Delta\mathbf{X}$ & $\mathbb{R}^{(n-1)\times k}$ &
+    Growth matrix \\
+$\Delta^2\mathbf{X}$ & $\mathbb{R}^{(n-2)\times k}$ &
+    Acceleration matrix \\
+$\mu_j$ & $\mathbb{R}$ &
+    Empirical mean of $\delta^2 x^j$ \\
+$\sigma_j$ & $\mathbb{R}_{>0}$ &
+    Empirical std.\ dev.\ of $\delta^2 x^j$ \\
+$\varepsilon_j$ & $[0,1)$ &
+    Overshooting parameter, $\sigma_j/(1+\sigma_j)$ \\
+$\hat{\lambda}_j$ & $\mathbb{R}_{>0}$ &
+    Memory decay coefficient \\
+$\delta^2 x_L^j$ & $\mathbb{R}$ &
+    Exponentially weighted lag \\
+$\psi_j$ & $(0,1)$ &
+    Momentum weight \\
+$\Psi$ & $\mathbb{R}^{c\times k}$ &
+    Momentum matrix, $\mathbf{1}_c\boldsymbol{\psi}^\top$ \\
+$\mathbf{R},\tilde{\mathbf{R}}$ & $\mathbb{R}^{c\times k}$ &
+    Stochastic matrices,
+    entries $\sim\mathcal{U}[-\varepsilon_j,1+\varepsilon_j]$ \\
+$\Delta^2\mathbf{X}_L$ & $\mathbb{R}^{c\times k}$ &
+    Lag matrix, $\mathbf{1}_c(\delta^2 x_L^{\,\cdot})^\top$ \\
+$\odot$ & & Hadamard (elementwise) product \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bibliographystyle{apacite}
+\begin{thebibliography}{}
+
+\bibitem[Nicholls \& Quinn(1982)]{nicholls1982}
+Nicholls, D.\ F., \& Quinn, B.\ G.\ (1982).
+\textit{Random coefficient autoregressive models: An introduction}.
+New York, NY: Springer.
+
+\end{thebibliography}
+
+\end{document}
